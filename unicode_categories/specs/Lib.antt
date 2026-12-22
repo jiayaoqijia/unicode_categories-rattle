@@ -1,0 +1,174 @@
+-- Copyright 2026 The unicode_categories-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- The general category of each character, as the Rust crate unicode_categories 0.1.1 has it, and the crate's questions.
+--
+-- The ranges are data, in `Data.antt`, from the crate's tables. The proofs say that the code does what these ranges
+-- say. Nothing proves the ranges themselves: `tools/generate.py` makes them from the crate, and compares them with
+-- Unicode's UnicodeData.txt.
+
+pub mod Data
+pub mod Laws
+pub mod Lemmas
+
+from Prim.Native.Nat use ℕ
+from Rattle.unicode_categories.specs.Data use
+    Cc, Cf, Co, Ll, Lm, Lo, Lt, Lu, Mc, Me, Mn, Nd, Nl, No, Pc, Pd, Pe, Pf, Pi, Po, Ps, Sc, Sk, Sm, So, Zl, Zp, Zs,
+    category_ranges
+from native.Bool use eqb, leb
+from std.Bool use Bool, cond, false, ◌&&◌, ◌||◌
+from std.List use List, [], ◌∷◌
+
+-- The value of the first range that has the character, or 0 if none has it. Both ends of a range are in it.
+abbrev pub value_in : List (ℕ × ℕ × ℕ) → (c : ℕ) → ℕ
+value_in [] _ = 0
+value_in ((from, to, value) ∷ rest) c = cond (leb from c && leb c to) value (value_in rest c)
+
+-- The number of the character's category, as `Data.antt` numbers them, or 0 for none.
+unfoldable pub category : (c : ℕ) → ℕ
+category = value_in category_ranges
+
+-- Cc: Other, Control
+abbrev pub is_other_control : (c : ℕ) → Bool
+is_other_control c = eqb (category c) Cc
+
+-- Cf: Other, Format
+abbrev pub is_other_format : (c : ℕ) → Bool
+is_other_format c = eqb (category c) Cf
+
+-- Co: Other, Private Use
+abbrev pub is_other_private_use : (c : ℕ) → Bool
+is_other_private_use c = eqb (category c) Co
+
+-- Ll: Letter, Lowercase
+abbrev pub is_letter_lowercase : (c : ℕ) → Bool
+is_letter_lowercase c = eqb (category c) Ll
+
+-- Lm: Letter, Modifier
+abbrev pub is_letter_modifier : (c : ℕ) → Bool
+is_letter_modifier c = eqb (category c) Lm
+
+-- Lo: Letter, Other
+abbrev pub is_letter_other : (c : ℕ) → Bool
+is_letter_other c = eqb (category c) Lo
+
+-- Lt: Letter, Titlecase
+abbrev pub is_letter_titlecase : (c : ℕ) → Bool
+is_letter_titlecase c = eqb (category c) Lt
+
+-- Lu: Letter, Uppercase
+abbrev pub is_letter_uppercase : (c : ℕ) → Bool
+is_letter_uppercase c = eqb (category c) Lu
+
+-- Mc: Mark, Spacing Combining
+abbrev pub is_mark_spacing_combining : (c : ℕ) → Bool
+is_mark_spacing_combining c = eqb (category c) Mc
+
+-- Me: Mark, Enclosing
+abbrev pub is_mark_enclosing : (c : ℕ) → Bool
+is_mark_enclosing c = eqb (category c) Me
+
+-- Mn: Mark, Nonspacing
+abbrev pub is_mark_nonspacing : (c : ℕ) → Bool
+is_mark_nonspacing c = eqb (category c) Mn
+
+-- Nd: Number, Decimal Digit
+abbrev pub is_number_decimal_digit : (c : ℕ) → Bool
+is_number_decimal_digit c = eqb (category c) Nd
+
+-- Nl: Number, Letter
+abbrev pub is_number_letter : (c : ℕ) → Bool
+is_number_letter c = eqb (category c) Nl
+
+-- No: Number, Other
+abbrev pub is_number_other : (c : ℕ) → Bool
+is_number_other c = eqb (category c) No
+
+-- Pc: Punctuation, Connector
+abbrev pub is_punctuation_connector : (c : ℕ) → Bool
+is_punctuation_connector c = eqb (category c) Pc
+
+-- Pd: Punctuation, Dash
+abbrev pub is_punctuation_dash : (c : ℕ) → Bool
+is_punctuation_dash c = eqb (category c) Pd
+
+-- Pe: Punctuation, Close
+abbrev pub is_punctuation_close : (c : ℕ) → Bool
+is_punctuation_close c = eqb (category c) Pe
+
+-- Pf: Punctuation, Final Quote
+abbrev pub is_punctuation_final_quote : (c : ℕ) → Bool
+is_punctuation_final_quote c = eqb (category c) Pf
+
+-- Pi: Punctuation, Initial Quote
+abbrev pub is_punctuation_initial_quote : (c : ℕ) → Bool
+is_punctuation_initial_quote c = eqb (category c) Pi
+
+-- Po: Punctuation, Other
+abbrev pub is_punctuation_other : (c : ℕ) → Bool
+is_punctuation_other c = eqb (category c) Po
+
+-- Ps: Punctuation, Open
+abbrev pub is_punctuation_open : (c : ℕ) → Bool
+is_punctuation_open c = eqb (category c) Ps
+
+-- Sc: Symbol, Currency
+abbrev pub is_symbol_currency : (c : ℕ) → Bool
+is_symbol_currency c = eqb (category c) Sc
+
+-- Sk: Symbol, Modifier
+abbrev pub is_symbol_modifier : (c : ℕ) → Bool
+is_symbol_modifier c = eqb (category c) Sk
+
+-- Sm: Symbol, Math
+abbrev pub is_symbol_math : (c : ℕ) → Bool
+is_symbol_math c = eqb (category c) Sm
+
+-- So: Symbol, Other
+abbrev pub is_symbol_other : (c : ℕ) → Bool
+is_symbol_other c = eqb (category c) So
+
+-- Zl: Separator, Line
+abbrev pub is_separator_line : (c : ℕ) → Bool
+is_separator_line c = eqb (category c) Zl
+
+-- Zp: Separator, Paragraph
+abbrev pub is_separator_paragraph : (c : ℕ) → Bool
+is_separator_paragraph c = eqb (category c) Zp
+
+-- Zs: Separator, Space
+abbrev pub is_separator_space : (c : ℕ) → Bool
+is_separator_space c = eqb (category c) Zs
+
+-- Other: Cc, Cf or Co. As in the crate, unassigned characters (Cn) are not in it, and a `char` is never a
+-- surrogate (Cs).
+abbrev pub is_other : (c : ℕ) → Bool
+is_other c = is_other_control c || is_other_format c || is_other_private_use c
+
+-- Letter: Ll, Lm, Lo, Lt or Lu
+abbrev pub is_letter : (c : ℕ) → Bool
+is_letter c =
+    is_letter_lowercase c || is_letter_modifier c || is_letter_other c
+      || is_letter_titlecase c || is_letter_uppercase c
+
+-- Mark: Mc, Me or Mn
+abbrev pub is_mark : (c : ℕ) → Bool
+is_mark c = is_mark_spacing_combining c || is_mark_enclosing c || is_mark_nonspacing c
+
+-- Number: Nd, Nl or No
+abbrev pub is_number : (c : ℕ) → Bool
+is_number c = is_number_decimal_digit c || is_number_letter c || is_number_other c
+
+-- Punctuation: Pc, Pd, Pe, Pf, Pi, Po or Ps
+abbrev pub is_punctuation : (c : ℕ) → Bool
+is_punctuation c =
+    is_punctuation_connector c || is_punctuation_dash c || is_punctuation_close c
+      || is_punctuation_final_quote c || is_punctuation_initial_quote c || is_punctuation_other c || is_punctuation_open c
+
+-- Symbol: Sc, Sk, Sm or So
+abbrev pub is_symbol : (c : ℕ) → Bool
+is_symbol c = is_symbol_currency c || is_symbol_modifier c || is_symbol_math c || is_symbol_other c
+
+-- Separator: Zl, Zp or Zs
+abbrev pub is_separator : (c : ℕ) → Bool
+is_separator c = is_separator_line c || is_separator_paragraph c || is_separator_space c

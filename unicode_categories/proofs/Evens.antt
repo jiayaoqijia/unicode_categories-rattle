@@ -1,0 +1,15 @@
+-- Copyright 2026 The unicode_categories-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- By `tools/generate.py`. The categories of the blocks 2 and on of the code's table, which have one throughout.
+
+from Prim.Native.Nat use ℕ
+from std.List use List, [], ◌∷◌
+
+abbrev pub even_rows : List ℕ
+even_rows = [
+    0, 2, 3, 4, 6, 11, 13, 24, 25
+  ]
+
+abbrev pub blocks : ℕ
+blocks = 350

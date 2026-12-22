@@ -1,0 +1,40 @@
+// Copyright 2026 The unicode_categories-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Tells capitalized words from other texts, with a proof that it does so for every text.
+
+#![targets("x86_64-linux")]
+
+use unicode_categories::UnicodeCategories;
+
+ghost { from Rattle.core.specs.Text.Characters use characters_of };
+
+/// Whether the text is a capitalized word: an uppercase or titlecase letter, and then only lowercase letters.
+#[total]
+pub fn is_capitalized(text: &str) -> bool
+    ensures { result ≡ specs.is_capitalized (characters_of text.now) }
+{
+    let mut rest = text.chars();
+    let Some(first) = rest.next() else { return false };
+    if !first.is_letter_uppercase() && !first.is_letter_titlecase() {
+        return false;
+    }
+    for ch in rest {
+        if !ch.is_letter_lowercase() {
+            return false;
+        }
+    }
+    true
+}
+
+#[unconfined]
+fn main() {
+    assert!('a'.is_letter_lowercase() && 'A'.is_letter_uppercase() && '\n'.is_other_control());
+    assert!('ǅ'.is_letter_titlecase() && '界'.is_letter_other() && '٣'.is_number_decimal_digit());
+    assert!('«'.is_punctuation_initial_quote() && '€'.is_symbol_currency() && '\u{2029}'.is_separator_paragraph());
+    assert!('é'.is_letter() && !'1'.is_letter() && '-'.is_punctuation() && !'\u{E000}'.is_symbol());
+
+    for text in ["Hello", "hello", "Ǆemal", "Élan", "ΣΟΦΙΑ", "Straße", "Mc2", ""] {
+        println!("{:?}: {}", text, is_capitalized(text));
+    }
+}

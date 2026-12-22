@@ -1,0 +1,15 @@
+{
+  "name": "unicode_categories-rattle",
+  "owner": {
+    "name": "jiayaoqijia",
+    "url": "https://github.com/jiayaoqijia"
+  },
+  "description": "Use unicode_categories-rattle, the general category of a character for Rattle, proved for every character: the 28 questions of the Rust crate unicode_categories and its 7 groups, with its data of Unicode 9.0.0.",
+  "plugins": [
+    {
+      "name": "unicode_categories-rattle",
+      "source": "./",
+      "description": "Use unicode_categories-rattle, the general category of a character for Rattle, proved for every character: the 28 questions of the Rust crate unicode_categories and its 7 groups, with its data of Unicode 9.0.0."
+    }
+  ]
+}

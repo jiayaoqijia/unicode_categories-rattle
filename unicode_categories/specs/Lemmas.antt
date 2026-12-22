@@ -1,0 +1,85 @@
+-- Copyright 2026 The unicode_categories-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- Laws for callers: the answers for ASCII, and that no character is in two categories.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
+from Rattle.unicode_categories.specs use
+    category, is_letter, is_letter_lowercase, is_letter_uppercase, is_number, is_number_decimal_digit,
+    is_other_control, is_punctuation, is_separator_space, is_symbol
+from Rattle.unicode_categories.specs.Data use category_ranges
+from native.Bool use eqb, leb, ltb
+from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
+from std.Path use refl, sym, ◌∙◌, ◌≡◌
+
+-- Whether the test holds for each number below the bound.
+abbrev all_below : ℕ → (ℕ → Bool) → Bool
+all_below zero _ = true
+all_below (suc n) test = test n && all_below n test
+
+below_at : (n : ℕ) (test : ℕ → Bool) (c : ℕ) → all_below n test ≡ true → c < n → test c ≡ true
+below_at zero _ _ _ less = absurd (omega less)
+below_at (suc n) test c all less =
+    let cases : (c ≡ n) ⊎ (c < n) = omega in
+    elim cases [
+      | inl same ↦ (λ i. test (same i)) ∙ grind_qf only all
+      | inr fewer ↦ below_at n test c (grind_qf only all) fewer
+    ]
+
+-- Two answers are the same.
+abbrev same : Bool → Bool → Bool
+same a b = cond a b (not b)
+
+same_is : (a b : Bool) → same a b ≡ true → a ≡ b
+same_is true true _ = refl
+same_is false false _ = refl
+same_is true false bad = absurd (cc only bad)
+same_is false true bad = absurd (cc only bad)
+
+-- ---- ASCII
+
+pub upper_in_ascii : (c : ℕ) → c < 128 → is_letter_uppercase c ≡ (leb 65 c && leb c 90)
+unfolding category category_ranges
+upper_in_ascii c less =
+    same_is _ _ (below_at 128 (λ c. same (is_letter_uppercase c) (leb 65 c && leb c 90)) c refl less)
+
+pub lower_in_ascii : (c : ℕ) → c < 128 → is_letter_lowercase c ≡ (leb 97 c && leb c 122)
+unfolding category category_ranges
+lower_in_ascii c less =
+    same_is _ _ (below_at 128 (λ c. same (is_letter_lowercase c) (leb 97 c && leb c 122)) c refl less)
+
+pub digit_in_ascii : (c : ℕ) → c < 128 → is_number_decimal_digit c ≡ (leb 48 c && leb c 57)
+unfolding category category_ranges
+digit_in_ascii c less =
+    same_is _ _ (below_at 128 (λ c. same (is_number_decimal_digit c) (leb 48 c && leb c 57)) c refl less)
+
+pub control_in_ascii : (c : ℕ) → c < 128 → is_other_control c ≡ (ltb c 32 || eqb c 127)
+unfolding category category_ranges
+control_in_ascii c less =
+    same_is _ _ (below_at 128 (λ c. same (is_other_control c) (ltb c 32 || eqb c 127)) c refl less)
+
+pub space_in_ascii : (c : ℕ) → c < 128 → is_separator_space c ≡ eqb c 32
+unfolding category category_ranges
+space_in_ascii c less = same_is _ _ (below_at 128 (λ c. same (is_separator_space c) (eqb c 32)) c refl less)
+
+-- In ASCII, a character is a letter, a number, punctuation, a symbol, a space or a control character.
+pub ascii_is_plain : (c : ℕ) → c < 128 →
+    (is_letter c || is_number c || is_punctuation c || is_symbol c || is_separator_space c || is_other_control c)
+      ≡ true
+unfolding category category_ranges
+ascii_is_plain c less =
+    below_at 128
+      (λ c. is_letter c || is_number c || is_punctuation c || is_symbol c || is_separator_space c || is_other_control c)
+      c refl less
+
+-- ---- One category each
+
+pub one_category : (c j k : ℕ) → j ≢ k → (eqb (category c) j && eqb (category c) k) ≡ false
+one_category c j k apart = grind only apart
+
+pub letter_is_no_number : (c : ℕ) → is_letter c ≡ true → is_number c ≡ false
+letter_is_no_number c letter = grind only letter
+
+pub letter_is_no_punctuation : (c : ℕ) → is_letter c ≡ true → is_punctuation c ≡ false
+letter_is_no_punctuation c letter = grind only letter

@@ -1,0 +1,17 @@
+-- Copyright 2026 The unicode_categories-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- What a capitalized word is, for this example: an uppercase or titlecase letter, and then any number of lowercase.
+
+from Prim.Native.Nat use ℕ
+from Rattle.unicode_categories.specs use is_letter_lowercase, is_letter_titlecase, is_letter_uppercase
+from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.List use List, [], ◌∷◌
+
+abbrev pub all_lower : List ℕ → Bool
+all_lower [] = true
+all_lower (c ∷ rest) = is_letter_lowercase c && all_lower rest
+
+abbrev pub is_capitalized : List ℕ → Bool
+is_capitalized [] = false
+is_capitalized (c ∷ rest) = (is_letter_uppercase c || is_letter_titlecase c) && all_lower rest

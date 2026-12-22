@@ -1,0 +1,617 @@
+// Copyright 2026 The unicode_categories-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The general category of a character, as in the Rust crate unicode_categories: the questions of its trait
+//! `UnicodeCategories`, for `char`.
+
+#![targets("x86_64-linux")]
+#![total]
+
+mod tables;
+
+ghost { from Rattle.unicode_categories.specs.Laws.Table use row_in, unpacked };
+ghost { from native.List use get_or };
+
+use tables::{INDEX, ROWS};
+
+const CC: u8 = 1;
+const CF: u8 = 2;
+const CO: u8 = 3;
+const LL: u8 = 4;
+const LM: u8 = 5;
+const LO: u8 = 6;
+const LT: u8 = 7;
+const LU: u8 = 8;
+const MC: u8 = 9;
+const ME: u8 = 10;
+const MN: u8 = 11;
+const ND: u8 = 12;
+const NL: u8 = 13;
+const NO: u8 = 14;
+const PC: u8 = 15;
+const PD: u8 = 16;
+const PE: u8 = 17;
+const PF: u8 = 18;
+const PI: u8 = 19;
+const PO: u8 = 20;
+const PS: u8 = 21;
+const SC: u8 = 22;
+const SK: u8 = 23;
+const SM: u8 = 24;
+const SO: u8 = 25;
+const ZL: u8 = 26;
+const ZP: u8 = 27;
+const ZS: u8 = 28;
+
+/// The category at a place in a block.
+#[inline(always)]
+fn look_up(index: &[u16], rows: &[u64], block: usize, place: usize) -> u8
+    requires block { block < length index.now }
+    requires place { place < 64 }
+    requires row { get_or index.now block 0 * 64 + place < length rows.now * 8 }
+    ensures { result ≡ row_in index.now (unpacked rows.now) block place }
+{
+    let at = index[block] as usize * 64 + place;
+    ((rows[at / 8] >> (at % 8 * 8)) % 256) as u8
+}
+
+/// The number of the character's category, as `specs/Data.antt` numbers them, or 0 if it has none.
+#[inline(always)]
+fn category(c: char) -> u8
+    ensures { result ≡ specs.category c }
+{
+    let code = c as usize;
+    let block = if code < 0x40000 {
+        code / 64
+    } else if code >= 0xE0000 && code < 0xE1000 {
+        4096 + (code - 0xE0000) / 64
+    } else if code >= 0xF0000 && code % 0x10000 < 0xFFFE {
+        return CO;
+    } else {
+        return 0;
+    };
+    look_up(&INDEX, &ROWS, block, code % 64)
+}
+
+/// Whether the character is in the category "Other, Control" (Cc).
+#[inline]
+pub fn is_other_control(c: char) -> bool
+    ensures { result ≡ specs.is_other_control c }
+{
+    category(c) == CC
+}
+
+/// Whether the character is in the category "Other, Format" (Cf).
+#[inline]
+pub fn is_other_format(c: char) -> bool
+    ensures { result ≡ specs.is_other_format c }
+{
+    category(c) == CF
+}
+
+/// Whether the character is in the category "Other, Private Use" (Co).
+#[inline]
+pub fn is_other_private_use(c: char) -> bool
+    ensures { result ≡ specs.is_other_private_use c }
+{
+    category(c) == CO
+}
+
+/// Whether the character is in the category "Letter, Lowercase" (Ll).
+#[inline]
+pub fn is_letter_lowercase(c: char) -> bool
+    ensures { result ≡ specs.is_letter_lowercase c }
+{
+    category(c) == LL
+}
+
+/// Whether the character is in the category "Letter, Modifier" (Lm).
+#[inline]
+pub fn is_letter_modifier(c: char) -> bool
+    ensures { result ≡ specs.is_letter_modifier c }
+{
+    category(c) == LM
+}
+
+/// Whether the character is in the category "Letter, Other" (Lo).
+#[inline]
+pub fn is_letter_other(c: char) -> bool
+    ensures { result ≡ specs.is_letter_other c }
+{
+    category(c) == LO
+}
+
+/// Whether the character is in the category "Letter, Titlecase" (Lt).
+#[inline]
+pub fn is_letter_titlecase(c: char) -> bool
+    ensures { result ≡ specs.is_letter_titlecase c }
+{
+    category(c) == LT
+}
+
+/// Whether the character is in the category "Letter, Uppercase" (Lu).
+#[inline]
+pub fn is_letter_uppercase(c: char) -> bool
+    ensures { result ≡ specs.is_letter_uppercase c }
+{
+    category(c) == LU
+}
+
+/// Whether the character is in the category "Mark, Spacing Combining" (Mc).
+#[inline]
+pub fn is_mark_spacing_combining(c: char) -> bool
+    ensures { result ≡ specs.is_mark_spacing_combining c }
+{
+    category(c) == MC
+}
+
+/// Whether the character is in the category "Mark, Enclosing" (Me).
+#[inline]
+pub fn is_mark_enclosing(c: char) -> bool
+    ensures { result ≡ specs.is_mark_enclosing c }
+{
+    category(c) == ME
+}
+
+/// Whether the character is in the category "Mark, Nonspacing" (Mn).
+#[inline]
+pub fn is_mark_nonspacing(c: char) -> bool
+    ensures { result ≡ specs.is_mark_nonspacing c }
+{
+    category(c) == MN
+}
+
+/// Whether the character is in the category "Number, Decimal Digit" (Nd).
+#[inline]
+pub fn is_number_decimal_digit(c: char) -> bool
+    ensures { result ≡ specs.is_number_decimal_digit c }
+{
+    category(c) == ND
+}
+
+/// Whether the character is in the category "Number, Letter" (Nl).
+#[inline]
+pub fn is_number_letter(c: char) -> bool
+    ensures { result ≡ specs.is_number_letter c }
+{
+    category(c) == NL
+}
+
+/// Whether the character is in the category "Number, Other" (No).
+#[inline]
+pub fn is_number_other(c: char) -> bool
+    ensures { result ≡ specs.is_number_other c }
+{
+    category(c) == NO
+}
+
+/// Whether the character is in the category "Punctuation, Connector" (Pc).
+#[inline]
+pub fn is_punctuation_connector(c: char) -> bool
+    ensures { result ≡ specs.is_punctuation_connector c }
+{
+    category(c) == PC
+}
+
+/// Whether the character is in the category "Punctuation, Dash" (Pd).
+#[inline]
+pub fn is_punctuation_dash(c: char) -> bool
+    ensures { result ≡ specs.is_punctuation_dash c }
+{
+    category(c) == PD
+}
+
+/// Whether the character is in the category "Punctuation, Close" (Pe).
+#[inline]
+pub fn is_punctuation_close(c: char) -> bool
+    ensures { result ≡ specs.is_punctuation_close c }
+{
+    category(c) == PE
+}
+
+/// Whether the character is in the category "Punctuation, Final Quote" (Pf).
+#[inline]
+pub fn is_punctuation_final_quote(c: char) -> bool
+    ensures { result ≡ specs.is_punctuation_final_quote c }
+{
+    category(c) == PF
+}
+
+/// Whether the character is in the category "Punctuation, Initial Quote" (Pi).
+#[inline]
+pub fn is_punctuation_initial_quote(c: char) -> bool
+    ensures { result ≡ specs.is_punctuation_initial_quote c }
+{
+    category(c) == PI
+}
+
+/// Whether the character is in the category "Punctuation, Other" (Po).
+#[inline]
+pub fn is_punctuation_other(c: char) -> bool
+    ensures { result ≡ specs.is_punctuation_other c }
+{
+    category(c) == PO
+}
+
+/// Whether the character is in the category "Punctuation, Open" (Ps).
+#[inline]
+pub fn is_punctuation_open(c: char) -> bool
+    ensures { result ≡ specs.is_punctuation_open c }
+{
+    category(c) == PS
+}
+
+/// Whether the character is in the category "Symbol, Currency" (Sc).
+#[inline]
+pub fn is_symbol_currency(c: char) -> bool
+    ensures { result ≡ specs.is_symbol_currency c }
+{
+    category(c) == SC
+}
+
+/// Whether the character is in the category "Symbol, Modifier" (Sk).
+#[inline]
+pub fn is_symbol_modifier(c: char) -> bool
+    ensures { result ≡ specs.is_symbol_modifier c }
+{
+    category(c) == SK
+}
+
+/// Whether the character is in the category "Symbol, Math" (Sm).
+#[inline]
+pub fn is_symbol_math(c: char) -> bool
+    ensures { result ≡ specs.is_symbol_math c }
+{
+    category(c) == SM
+}
+
+/// Whether the character is in the category "Symbol, Other" (So).
+#[inline]
+pub fn is_symbol_other(c: char) -> bool
+    ensures { result ≡ specs.is_symbol_other c }
+{
+    category(c) == SO
+}
+
+/// Whether the character is in the category "Separator, Line" (Zl).
+#[inline]
+pub fn is_separator_line(c: char) -> bool
+    ensures { result ≡ specs.is_separator_line c }
+{
+    category(c) == ZL
+}
+
+/// Whether the character is in the category "Separator, Paragraph" (Zp).
+#[inline]
+pub fn is_separator_paragraph(c: char) -> bool
+    ensures { result ≡ specs.is_separator_paragraph c }
+{
+    category(c) == ZP
+}
+
+/// Whether the character is in the category "Separator, Space" (Zs).
+#[inline]
+pub fn is_separator_space(c: char) -> bool
+    ensures { result ≡ specs.is_separator_space c }
+{
+    category(c) == ZS
+}
+
+/// Whether the character is in a category of Other: Cc, Cf or Co. Like the crate, it leaves out unassigned characters (Cn).
+#[inline]
+pub fn is_other(c: char) -> bool
+    ensures { result ≡ specs.is_other c }
+{
+    let k = category(c);
+    k >= CC && k <= CO
+}
+
+/// Whether the character is in a category of Letter: Ll, Lm, Lo, Lt or Lu.
+#[inline]
+pub fn is_letter(c: char) -> bool
+    ensures { result ≡ specs.is_letter c }
+{
+    let k = category(c);
+    k >= LL && k <= LU
+}
+
+/// Whether the character is in a category of Mark: Mc, Me or Mn.
+#[inline]
+pub fn is_mark(c: char) -> bool
+    ensures { result ≡ specs.is_mark c }
+{
+    let k = category(c);
+    k >= MC && k <= MN
+}
+
+/// Whether the character is in a category of Number: Nd, Nl or No.
+#[inline]
+pub fn is_number(c: char) -> bool
+    ensures { result ≡ specs.is_number c }
+{
+    let k = category(c);
+    k >= ND && k <= NO
+}
+
+/// Whether the character is in a category of Punctuation: Pc, Pd, Pe, Pf, Pi, Po or Ps.
+#[inline]
+pub fn is_punctuation(c: char) -> bool
+    ensures { result ≡ specs.is_punctuation c }
+{
+    let k = category(c);
+    k >= PC && k <= PS
+}
+
+/// Whether the character is in a category of Symbol: Sc, Sk, Sm or So.
+#[inline]
+pub fn is_symbol(c: char) -> bool
+    ensures { result ≡ specs.is_symbol c }
+{
+    let k = category(c);
+    k >= SC && k <= SO
+}
+
+/// Whether the character is in a category of Separator: Zl, Zp or Zs.
+#[inline]
+pub fn is_separator(c: char) -> bool
+    ensures { result ≡ specs.is_separator c }
+{
+    let k = category(c);
+    k >= ZL && k <= ZS
+}
+
+/// The crate's interface: each question as a method of `char`.
+pub trait UnicodeCategories: Copy {
+    /// The number of the character.
+    ghost code: { Self → ℕ };
+
+    fn is_other_control(self) -> bool
+        ensures { result ≡ specs.is_other_control (code self) };
+    fn is_other_format(self) -> bool
+        ensures { result ≡ specs.is_other_format (code self) };
+    fn is_other_private_use(self) -> bool
+        ensures { result ≡ specs.is_other_private_use (code self) };
+    fn is_letter_lowercase(self) -> bool
+        ensures { result ≡ specs.is_letter_lowercase (code self) };
+    fn is_letter_modifier(self) -> bool
+        ensures { result ≡ specs.is_letter_modifier (code self) };
+    fn is_letter_other(self) -> bool
+        ensures { result ≡ specs.is_letter_other (code self) };
+    fn is_letter_titlecase(self) -> bool
+        ensures { result ≡ specs.is_letter_titlecase (code self) };
+    fn is_letter_uppercase(self) -> bool
+        ensures { result ≡ specs.is_letter_uppercase (code self) };
+    fn is_mark_spacing_combining(self) -> bool
+        ensures { result ≡ specs.is_mark_spacing_combining (code self) };
+    fn is_mark_enclosing(self) -> bool
+        ensures { result ≡ specs.is_mark_enclosing (code self) };
+    fn is_mark_nonspacing(self) -> bool
+        ensures { result ≡ specs.is_mark_nonspacing (code self) };
+    fn is_number_decimal_digit(self) -> bool
+        ensures { result ≡ specs.is_number_decimal_digit (code self) };
+    fn is_number_letter(self) -> bool
+        ensures { result ≡ specs.is_number_letter (code self) };
+    fn is_number_other(self) -> bool
+        ensures { result ≡ specs.is_number_other (code self) };
+    fn is_punctuation_connector(self) -> bool
+        ensures { result ≡ specs.is_punctuation_connector (code self) };
+    fn is_punctuation_dash(self) -> bool
+        ensures { result ≡ specs.is_punctuation_dash (code self) };
+    fn is_punctuation_close(self) -> bool
+        ensures { result ≡ specs.is_punctuation_close (code self) };
+    fn is_punctuation_final_quote(self) -> bool
+        ensures { result ≡ specs.is_punctuation_final_quote (code self) };
+    fn is_punctuation_initial_quote(self) -> bool
+        ensures { result ≡ specs.is_punctuation_initial_quote (code self) };
+    fn is_punctuation_other(self) -> bool
+        ensures { result ≡ specs.is_punctuation_other (code self) };
+    fn is_punctuation_open(self) -> bool
+        ensures { result ≡ specs.is_punctuation_open (code self) };
+    fn is_symbol_currency(self) -> bool
+        ensures { result ≡ specs.is_symbol_currency (code self) };
+    fn is_symbol_modifier(self) -> bool
+        ensures { result ≡ specs.is_symbol_modifier (code self) };
+    fn is_symbol_math(self) -> bool
+        ensures { result ≡ specs.is_symbol_math (code self) };
+    fn is_symbol_other(self) -> bool
+        ensures { result ≡ specs.is_symbol_other (code self) };
+    fn is_separator_line(self) -> bool
+        ensures { result ≡ specs.is_separator_line (code self) };
+    fn is_separator_paragraph(self) -> bool
+        ensures { result ≡ specs.is_separator_paragraph (code self) };
+    fn is_separator_space(self) -> bool
+        ensures { result ≡ specs.is_separator_space (code self) };
+    fn is_other(self) -> bool
+        ensures { result ≡ specs.is_other (code self) };
+    fn is_letter(self) -> bool
+        ensures { result ≡ specs.is_letter (code self) };
+    fn is_mark(self) -> bool
+        ensures { result ≡ specs.is_mark (code self) };
+    fn is_number(self) -> bool
+        ensures { result ≡ specs.is_number (code self) };
+    fn is_punctuation(self) -> bool
+        ensures { result ≡ specs.is_punctuation (code self) };
+    fn is_symbol(self) -> bool
+        ensures { result ≡ specs.is_symbol (code self) };
+    fn is_separator(self) -> bool
+        ensures { result ≡ specs.is_separator (code self) };
+}
+
+impl UnicodeCategories for char {
+    ghost code = { λ it. it };
+
+    #[inline]
+    fn is_other_control(self) -> bool {
+        is_other_control(self)
+    }
+
+    #[inline]
+    fn is_other_format(self) -> bool {
+        is_other_format(self)
+    }
+
+    #[inline]
+    fn is_other_private_use(self) -> bool {
+        is_other_private_use(self)
+    }
+
+    #[inline]
+    fn is_letter_lowercase(self) -> bool {
+        is_letter_lowercase(self)
+    }
+
+    #[inline]
+    fn is_letter_modifier(self) -> bool {
+        is_letter_modifier(self)
+    }
+
+    #[inline]
+    fn is_letter_other(self) -> bool {
+        is_letter_other(self)
+    }
+
+    #[inline]
+    fn is_letter_titlecase(self) -> bool {
+        is_letter_titlecase(self)
+    }
+
+    #[inline]
+    fn is_letter_uppercase(self) -> bool {
+        is_letter_uppercase(self)
+    }
+
+    #[inline]
+    fn is_mark_spacing_combining(self) -> bool {
+        is_mark_spacing_combining(self)
+    }
+
+    #[inline]
+    fn is_mark_enclosing(self) -> bool {
+        is_mark_enclosing(self)
+    }
+
+    #[inline]
+    fn is_mark_nonspacing(self) -> bool {
+        is_mark_nonspacing(self)
+    }
+
+    #[inline]
+    fn is_number_decimal_digit(self) -> bool {
+        is_number_decimal_digit(self)
+    }
+
+    #[inline]
+    fn is_number_letter(self) -> bool {
+        is_number_letter(self)
+    }
+
+    #[inline]
+    fn is_number_other(self) -> bool {
+        is_number_other(self)
+    }
+
+    #[inline]
+    fn is_punctuation_connector(self) -> bool {
+        is_punctuation_connector(self)
+    }
+
+    #[inline]
+    fn is_punctuation_dash(self) -> bool {
+        is_punctuation_dash(self)
+    }
+
+    #[inline]
+    fn is_punctuation_close(self) -> bool {
+        is_punctuation_close(self)
+    }
+
+    #[inline]
+    fn is_punctuation_final_quote(self) -> bool {
+        is_punctuation_final_quote(self)
+    }
+
+    #[inline]
+    fn is_punctuation_initial_quote(self) -> bool {
+        is_punctuation_initial_quote(self)
+    }
+
+    #[inline]
+    fn is_punctuation_other(self) -> bool {
+        is_punctuation_other(self)
+    }
+
+    #[inline]
+    fn is_punctuation_open(self) -> bool {
+        is_punctuation_open(self)
+    }
+
+    #[inline]
+    fn is_symbol_currency(self) -> bool {
+        is_symbol_currency(self)
+    }
+
+    #[inline]
+    fn is_symbol_modifier(self) -> bool {
+        is_symbol_modifier(self)
+    }
+
+    #[inline]
+    fn is_symbol_math(self) -> bool {
+        is_symbol_math(self)
+    }
+
+    #[inline]
+    fn is_symbol_other(self) -> bool {
+        is_symbol_other(self)
+    }
+
+    #[inline]
+    fn is_separator_line(self) -> bool {
+        is_separator_line(self)
+    }
+
+    #[inline]
+    fn is_separator_paragraph(self) -> bool {
+        is_separator_paragraph(self)
+    }
+
+    #[inline]
+    fn is_separator_space(self) -> bool {
+        is_separator_space(self)
+    }
+
+    #[inline]
+    fn is_other(self) -> bool {
+        is_other(self)
+    }
+
+    #[inline]
+    fn is_letter(self) -> bool {
+        is_letter(self)
+    }
+
+    #[inline]
+    fn is_mark(self) -> bool {
+        is_mark(self)
+    }
+
+    #[inline]
+    fn is_number(self) -> bool {
+        is_number(self)
+    }
+
+    #[inline]
+    fn is_punctuation(self) -> bool {
+        is_punctuation(self)
+    }
+
+    #[inline]
+    fn is_symbol(self) -> bool {
+        is_symbol(self)
+    }
+
+    #[inline]
+    fn is_separator(self) -> bool {
+        is_separator(self)
+    }
+}

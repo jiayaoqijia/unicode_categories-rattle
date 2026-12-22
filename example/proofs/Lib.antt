@@ -1,0 +1,77 @@
+-- Copyright 2026 The unicode_categories-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Text.Characters use characters_back, has_its_characters
+from Rattle.core.specs.Lemmas.Text.Utf8 use took_first, utf8_after
+from Rattle.core.specs.Text.Characters use characters_of
+from Rattle.core.specs.Text.Utf8 use IsFirst, IsUtf8, Takes
+use Rattle.example.crate.needs as needs
+from Rattle.example.specs use all_lower, is_capitalized
+from Rattle.unicode_categories.specs use is_letter_lowercase, is_letter_titlecase, is_letter_uppercase
+from std.Bool use Bool, false, true, ◌||◌
+from std.List use List, ◌∷◌
+from std.Logic use inl, inr
+from std.Option use some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub ruleset default_tactic = auto
+
+-- What `next` takes from a text is the first of its characters.
+first_of : (text : List ℕ) (c : ℕ) (rest : List ℕ) → IsUtf8 text → IsFirst text c rest →
+    IsUtf8 rest × (characters_of text ≡ c ∷ characters_of rest)
+first_of text c rest utf8 first =
+    let all = has_its_characters text utf8 in
+    let (later, scalars, is_rest, is_all) =
+      took_first (characters_of text) c rest all.0 (first.0, sym all.1 ∙ first.1) in
+      (utf8_after c rest first utf8,
+      is_all ∙ ap (λ it. c ∷ it) (sym (ap characters_of is_rest ∙ characters_back later scalars)))
+
+starts : (c : ℕ) (text rest : List ℕ) → text ≡ c ∷ rest → (is_letter_uppercase c || is_letter_titlecase c) ≡ true →
+    is_capitalized text ≡ all_lower rest
+starts c text rest is fine = ap is_capitalized is ∙ grind_qf only fine
+
+goes_on : (c : ℕ) (text rest : List ℕ) → text ≡ c ∷ rest → is_letter_lowercase c ≡ true →
+    all_lower text ≡ all_lower rest
+goes_on c text rest is fine = ap all_lower is ∙ grind_qf only fine
+
+either : (a : Bool) {b : Bool} → b ≡ true → (a || b) ≡ true
+either true _ = refl
+either false is = is
+
+pub is_capitalized-loop-ch-init {𝓁} : needs.is_capitalized-loop-ch-init-goal {𝓁}
+is_capitalized-loop-ch-init known =
+    let text = known.args.text.now in
+    let c = known.in-Some.field-0 in
+    let rest = known.borrow-next.new in
+    let took : Takes IsFirst text (some c) rest =
+      subst (λ it. Takes IsFirst it (some c) rest) known.chars-rest.ensures.same
+        (subst (λ it. Takes IsFirst known.chars-rest.result it rest) known.in-Some.is
+          known.next-first.ensures.value.lower) in
+    let found = first_of text c rest known.chars-rest.ensures.is_utf8 took in
+    let fine : (is_letter_uppercase c || is_letter_titlecase c) ≡ true =
+      elim known.not-then-not-is_letter_uppercase.branch [
+        | inl way ↦
+          ap (λ it. it || is_letter_titlecase c)
+            (sym known.is_letter_uppercase.ensures.value ∙ way.if-not-is_letter_uppercase.is)
+        | inr way ↦
+          either (is_letter_uppercase c) (sym way.is_letter_titlecase.ensures.value ∙ way.if-not-is_letter_titlecase.is)
+      ] in
+      (found.0, starts c (characters_of text) (characters_of rest) found.1 fine)
+
+pub is_capitalized-loop-ch-preserved {𝓁} : needs.is_capitalized-loop-ch-preserved-goal {𝓁}
+is_capitalized-loop-ch-preserved known =
+    let c = known.in-Some-next.field-0 in
+    let before = known.loop-ch.ch-iterator in
+    let rest = known.borrow-next-2.new in
+    let kept = known.loop-ch.invariant in
+    let took : Takes IsFirst before (some c) rest =
+      subst (λ it. Takes IsFirst before it rest) known.in-Some-next.is known.next.ensures.value.lower in
+    let found = first_of before c rest kept.0 took in
+    let fine : is_letter_lowercase c ≡ true =
+      sym known.is_letter_lowercase.ensures.value ∙ known.if-not-is_letter_lowercase.is in
+      (found.0, kept.1 ∙ goes_on c (characters_of before) (characters_of rest) found.1 fine)

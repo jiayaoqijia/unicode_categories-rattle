@@ -1,0 +1,12 @@
+{
+  "name": "unicode_categories-rattle",
+  "version": "0.1.0",
+  "description": "Use unicode_categories-rattle, the general category of a character for Rattle, proved for every character: the 28 questions of the Rust crate unicode_categories and its 7 groups, with its data of Unicode 9.0.0.",
+  "author": {
+    "name": "jiayaoqijia",
+    "url": "https://github.com/jiayaoqijia"
+  },
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/jiayaoqijia/unicode_categories-rattle",
+  "repository": "https://github.com/jiayaoqijia/unicode_categories-rattle"
+}
